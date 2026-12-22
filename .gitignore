@@ -1,0 +1,6 @@
+raw/
+build/
+__pycache__/
+*.duckdb
+.DS_Store
+push_plan/

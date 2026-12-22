@@ -1,0 +1,13 @@
+issue,rows_affected,fix
+raw rows,340249,
+city spelling variants (13 -> 4),102359,trim+lower+map to 4 canonical cities
+legacy_pos timestamps in UTC (Z suffix),102224,add 5h30m -> IST
+"test / QA orders (is_test, T-ids, C_TEST_QA, gmv=1)",917,dropped
+exact duplicate rows,1127,surplus copies dropped
+same order logged twice (app + legacy_pos; equal only after UTC->IST),2558,keep app record
+total duplicate order_id rows removed (exact + double-logged),3685,"keep 1 row per order_id, prefer app record"
+"refund rows (negative gmv, id ending -R)",10005,attached to parent order as refund_gmv; not counted as orders; hour/group taken from parent
+refund rows whose own timestamp is in the night window but parent is not,2946,would be mis-attributed to night if refunds treated as orders
+clean order rows (all statuses),325642,
+  delivered,316981,refunded parents stay delivered
+  cancelled,8661,"no revenue, no delivery cost assumed"
