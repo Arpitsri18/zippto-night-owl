@@ -1,0 +1,13 @@
+city,hour_band,orders,cm_before_store,cm_per_order,total_cm
+Bengaluru,Day 06-22,43722,95.6,95.6,4179913.0
+Bengaluru,Late 22-24,4957,86.5,86.5,428685.0
+Bengaluru,Night 00-04,10070,46.5,-4.7,-47253.0
+Gurugram,Day 06-22,23159,96.1,96.1,2226704.0
+Gurugram,Late 22-24,2611,88.2,88.2,230395.0
+Gurugram,Night 00-04,5239,44.9,-53.5,-280222.0
+Hyderabad,Day 06-22,23025,95.5,95.5,2199965.0
+Hyderabad,Late 22-24,2556,89.2,89.2,227911.0
+Hyderabad,Night 00-04,5061,47.1,-54.7,-276700.0
+Mumbai,Day 06-22,39821,95.6,95.6,3807797.0
+Mumbai,Late 22-24,4532,87.8,87.8,398111.0
+Mumbai,Night 00-04,8973,45.1,-12.3,-110718.0

@@ -1,0 +1,17 @@
+store_id,city,night_orders,cm_per_order,net_pnl
+SGUR00,Gurugram,1269,-55.8,-70873.0
+SGUR01,Gurugram,1340,-52.8,-70707.0
+SGUR03,Gurugram,1322,-53.3,-70497.0
+SHYD00,Hyderabad,1260,-55.9,-70416.0
+SHYD02,Hyderabad,1240,-56.1,-69563.0
+SHYD01,Hyderabad,1263,-54.7,-69080.0
+SGUR02,Gurugram,1308,-52.1,-68146.0
+SHYD03,Hyderabad,1298,-52.1,-67642.0
+SMUM03,Mumbai,2245,-14.5,-32610.0
+SMUM01,Mumbai,2248,-12.6,-28377.0
+SMUM00,Mumbai,2169,-13.0,-28250.0
+SMUM02,Mumbai,2311,-9.3,-21480.0
+SBEN02,Bengaluru,2494,-5.6,-13942.0
+SBEN03,Bengaluru,2471,-5.5,-13522.0
+SBEN00,Bengaluru,2517,-5.2,-13036.0
+SBEN01,Bengaluru,2588,-2.6,-6753.0
