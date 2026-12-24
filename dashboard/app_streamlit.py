@@ -3,7 +3,6 @@
 # Sections 1-6 use the official answers (outputs/Q*.csv) and fixed post-launch data: no filter changes them.
 # Section 7 (Explore) has the brief's filters: city, hour band, week, experiment group, store drill-down.
 import pathlib
-import re
 import altair as alt
 import numpy as np
 import pandas as pd
@@ -46,18 +45,7 @@ def load_outputs():
     return {n: pd.read_csv(OUT / f'{n}.csv') for n in names}
 
 
-@st.cache_data
-def load_sql():
-    text = (ROOT / 'sql' / '03_questions.sql').read_text(encoding='utf-8')
-    parts = re.split(r'^-- (?=Q\d+ )', text, flags=re.M)[1:]
-    out = {}
-    for p in parts:
-        head, _, body = p.partition('\n')
-        out[head.split()[0]] = (head.split(maxsplit=1)[1].strip(), body.strip())
-    return out
-
-
-df, O, SQL = load_orders(), load_outputs(), load_sql()
+df, O = load_orders(), load_outputs()
 post = df[df.post_launch]
 night, day = post[post.is_night], post[~post.is_night]
 
@@ -95,7 +83,6 @@ def flourish(chart_id, height):
         show(url, height=height)
     else:
         components.iframe(url, height=height)
-    st.markdown(f'<small>Made with <a href="https://public.flourish.studio/visualisation/{chart_id}/">Flourish</a></small>', unsafe_allow_html=True)
 
 
 # ---------- official numbers used in several sections ----------
@@ -124,11 +111,11 @@ NOTES = """
 Margin = 22% goods margin on (GMV − discount) + delivery fee − refund reversal − rider (₹58 night / ₹34 day / ₹42 late evening) − ₹7 packaging − night store cost (₹2,300 per night-enabled store per night, including store-nights with no orders).
 
 **Checks built into the numbers.** UTC timestamps converted to IST before assigning night/day. Refund rows attached to the original order, so night/day, city and experiment group follow the parent order.
-All 896 store-nights carry cost (₹2,060,800 in total). Q12 divides by all assigned users, including those with no night order.
+All 896 store-nights carry cost (₹2,060,800 in total). The experiment divides by all assigned users, including those with no night order.
 """
 
 # ---------- navigation ----------
-PAGES = ['✅ Verdict', '💸 Why it loses', '🧪 Will it grow?', '🎛️ What if?', '🔍 Explore', '📋 Data & answers']
+PAGES = ['✅ Verdict', '💸 Why it loses', '🧪 Will it grow?', '🎛️ What if?', '🔍 Explore', '🧹 Data quality']
 page = st.radio('Choose a question', PAGES, horizontal=True)
 st.divider()
 
@@ -136,9 +123,9 @@ if page == PAGES[0]:
     # ---------- 1. Summary ----------
     st.header('Summary')
     c = st.columns(4)
-    kpi(c[0], 'Night share of orders (Q3)', f'{q3.night_share_pct:.2f}%', NIGHT, f'{q3.night_orders:,.0f} of {q3.all_orders:,.0f} orders')
-    kpi(c[1], 'Margin per order (Q6)', f'{inr(nm)} night', RED, f'vs {inr(dm)} by day, store cost included')
-    kpi(c[2], 'Night orders per user (Q12)', f'+{lift:.2f}%', TEAL, f'{q12.loc["free_delivery", "night_orders_per_user"]:.4f} free vs {q12.loc["control", "night_orders_per_user"]:.4f} control')
+    kpi(c[0], 'Night share of orders', f'{q3.night_share_pct:.2f}%', NIGHT, f'{q3.night_orders:,.0f} of {q3.all_orders:,.0f} orders')
+    kpi(c[1], 'Margin per order', f'{inr(nm)} night', RED, f'vs {inr(dm)} by day, store cost included')
+    kpi(c[2], 'Night orders per user', f'+{lift:.2f}%', TEAL, f'{q12.loc["free_delivery", "night_orders_per_user"]:.4f} free vs {q12.loc["control", "night_orders_per_user"]:.4f} control')
     kpi(c[3], 'Night profit after store cost', f'−₹{abs(net_pnl) / 1e5:,.2f} lakh', RED, 'over 56 nights, 16 night-enabled stores')
     st.markdown(f'<div class="verdict"><b>Verdict:</b> Night Owl is not worth continuing as it runs today. Each night order earns about ₹{mv:,.0f} before store cost, '
                 f'but ₹{STORE_COST:,} per store per night is spread over only ~{O["X3"].actual_orders_per_store_night.iloc[0]:.0f} orders a night when ~{O["X3"].breakeven_orders_per_store_night.iloc[0]:.0f} are needed. '
@@ -170,7 +157,7 @@ if page == PAGES[0]:
         done()
     with c3:
         q4 = O['Q4'].set_index('band').aov
-        done = finding(f'Night baskets are ₹{q4["day"] - q4["night"]:,.0f} smaller than day baskets', f'Average order value is ₹{q4["night"]:,.2f} at night vs ₹{q4["day"]:,.2f} by day (Q4), so less goods margin per order.')
+        done = finding(f'Night baskets are ₹{q4["day"] - q4["night"]:,.0f} smaller than day baskets', f'Average order value is ₹{q4["night"]:,.2f} at night vs ₹{q4["day"]:,.2f} by day, so less goods margin per order.')
         st.altair_chart(alt.Chart(aov).mark_bar(cornerRadiusEnd=3).encode(
             x=alt.X('city:N', title=None, axis=alt.Axis(labelAngle=0)), xOffset=alt.XOffset('band:N', sort=['Night', 'Day']),
             y=alt.Y('gmv:Q', title='Average order value (₹)'), color=alt.Color('band:N', scale=BAND, legend=alt.Legend(title=None, orient='bottom')),
@@ -195,7 +182,7 @@ elif page == PAGES[1]:
         st.caption(f'What this means: per night order: rider ₹{rider:,.0f}, packaging ₹{packaging:,.0f}, then ₹{store:,.0f} of store cost (₹{STORE_COST:,} × 896 store-nights spread over night orders).')
     with b:
         flourish('31324196', 540)
-        st.caption(f'What this means: Q7: {worst.city} is worst, {best.city} is closest to break-even (−₹{abs(best.cm_per_night_order):,.2f}). No city makes money on a night order once store cost is included.')
+        st.caption(f'What this means: {worst.city} is worst, {best.city} is closest to break-even (−₹{abs(best.cm_per_night_order):,.2f}). No city makes money on a night order once store cost is included.')
 
     a, b = st.columns(2)
     with a:
@@ -219,11 +206,11 @@ elif page == PAGES[1]:
     n9, d9 = q9.set_index('band').refund_rate_pct['Night'], q9.set_index('band').refund_rate_pct['Day']
     a, b = st.columns(2)
     with a:
-        done = finding(f'Night orders are more often on time ({n5:.1f}% vs {d5:.1f}%)', 'Q5. Night promises 15 minutes and day promises 10, so the night target is easier to hit.')
+        done = finding(f'Night orders are more often on time ({n5:.1f}% vs {d5:.1f}%)', 'Night promises 15 minutes and day promises 10, so the night target is easier to hit.')
         st.altair_chart(pair_bar(q5, 'on_time_pct', '.1f', 'Delivered on time (%)'), width='stretch')
         done()
     with b:
-        done = finding(f'Night refunds are higher ({n9:.2f}% of GMV vs {d9:.2f}%)', 'Q9. Refunded GMV as % of GMV, refunds counted against the original order.')
+        done = finding(f'Night refunds are higher ({n9:.2f}% of GMV vs {d9:.2f}%)', 'Refunded GMV as % of GMV, refunds counted against the original order.')
         st.altair_chart(pair_bar(q9, 'refund_rate_pct', '.2f', 'Refunded GMV (% of GMV)'), width='stretch')
         done()
 
@@ -238,10 +225,10 @@ elif page == PAGES[2]:
     a, b, c3 = st.columns(3)
     with a:
         st.subheader(f'{q8.night_repeat_pct:.1f}% of night customers come back at night')
-        st.markdown(f'<div class="kpi" style="--c:{NIGHT}"><span>Night repeat rate (Q8)</span><b>{q8.night_repeat_pct:.2f}%</b><i>{q8.repeat_customers:,.0f} of {q8.night_customers:,.0f} night customers ordered at night 2+ times</i></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="kpi" style="--c:{NIGHT}"><span>Night repeat rate</span><b>{q8.night_repeat_pct:.2f}%</b><i>{q8.repeat_customers:,.0f} of {q8.night_customers:,.0f} night customers ordered at night 2+ times</i></div>', unsafe_allow_html=True)
         st.caption('What this means: the habit exists among those who try night, but only 8,968 customers have tried it. Free delivery did not add night customers (conversion +0.35 pp, not significant).')
     with b:
-        done = finding(f'Free delivery lifts night orders per user by {lift:.2f}%', 'Q12: night orders divided by all assigned users, including users with no night order.')
+        done = finding(f'Free delivery lifts night orders per user by {lift:.2f}%', 'Night orders divided by all assigned users, including users with no night order.')
         qq = q12.reset_index()
         qc = alt.Chart(qq).encode(
             x=alt.X('experiment_group:N', title=None, axis=alt.Axis(labelAngle=0)), y=alt.Y('night_orders_per_user:Q', title='Night orders per assigned user'),
@@ -296,7 +283,7 @@ elif page == PAGES[3]:
 elif page == PAGES[4]:
     # ---------- 7. Explore ----------
     st.header('Explore (filters)')
-    st.caption('These filters only change this section. The official answers above never change. Choose Night 00-04 and a week range from 2026-09-28 to reproduce Q6 and Q8.')
+    st.caption('These filters only change this section. The official answers above never change. Choose Night 00-04 and a week range from 2026-09-28 to see the night margin and repeat rate.')
     weeks = sorted(df.week.unique())
     f1, f2, f3 = st.columns(3)
     cities = f1.multiselect('City', sorted(df.city.unique()), sorted(df.city.unique()))
@@ -341,31 +328,3 @@ else:
     dq['rows_affected'] = dq.rows_affected.map('{:,}'.format)
     st.dataframe(dq.rename(columns={'issue': 'Cleaning step', 'rows_affected': 'Rows', 'fix': 'What was done'}), hide_index=True, width='stretch', height=490)
     st.markdown(NOTES)
-    st.subheader('All 12 official answers, with the query behind each')
-    q = O
-
-
-    def ans(n):
-        r = q[f'Q{n}']
-        f = {
-            1: lambda: f'{r.delivered_orders.iloc[0]:,} delivered orders',
-            2: lambda: '; '.join(f'{x.city} ₹{x.net_gmv:,.0f}' for x in r.itertuples()),
-            3: lambda: f'{r.night_share_pct.iloc[0]:.2f}% ({r.night_orders.iloc[0]:,} of {r.all_orders.iloc[0]:,})',
-            4: lambda: '; '.join(f'{x.band} ₹{x.aov:,.2f}' for x in r.itertuples()),
-            5: lambda: '; '.join(f'{x.band} {x.on_time_pct:.2f}%' for x in r.itertuples()),
-            6: lambda: '; '.join(f'{x.band} {inr(x.cm_per_order)}' for x in r.itertuples()),
-            7: lambda: f'{r.iloc[0].city} {inr(r.iloc[0].cm_per_night_order)} per night order',
-            8: lambda: f'{r.night_repeat_pct.iloc[0]:.2f}% ({r.repeat_customers.iloc[0]:,} of {r.night_customers.iloc[0]:,})',
-            9: lambda: '; '.join(f'{x.band} {x.refund_rate_pct:.2f}%' for x in r.itertuples()),
-            10: lambda: f'{r.duplicate_rows_removed.iloc[0]:,} rows ({r.exact_duplicates.iloc[0]:,} exact copies + {r.duplicate_rows_removed.iloc[0] - r.exact_duplicates.iloc[0]:,} logged by both app and legacy POS)',
-            11: lambda: f'{r.raw_rows_utc.iloc[0]:,} raw rows ({r.excluding_test.iloc[0]:,} excluding test orders)',
-            12: lambda: f'free delivery {r.night_orders_per_user.iloc[1]:.4f} vs control {r.night_orders_per_user.iloc[0]:.4f} night orders per user; lift +{r.lift_pct_free_vs_control.iloc[0]:.2f}%',
-        }[n]
-        return f()
-
-
-    table = pd.DataFrame([{'Q': f'Q{n}', 'Question': SQL[f'Q{n}'][0], 'Answer': ans(n)} for n in range(1, 13)])
-    st.dataframe(table, hide_index=True, width='stretch', height=460)
-    for n in range(1, 13):
-        with st.expander(f'Q{n} query'):
-            st.code(SQL[f'Q{n}'][1], language='sql')
