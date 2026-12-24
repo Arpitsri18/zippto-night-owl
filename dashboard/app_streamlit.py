@@ -12,7 +12,7 @@ GROUP_COLORS = alt.Scale(domain=['control', 'free_delivery'], range=[BLUE, ORANG
 
 st.markdown(f"""
 <style>
-.block-container {{padding-top: 1.2rem;}}
+.block-container {{padding-top: 4rem;}}
 .hero {{background: linear-gradient(120deg, {NAVY} 0%, #5f3dc4 100%); color: white; padding: 18px 24px; border-radius: 14px; margin-bottom: 14px;}}
 .hero h1 {{margin: 0; font-size: 28px; color: white;}} .hero p {{margin: 4px 0 0; opacity: .85; font-size: 13px;}}
 .kpi {{background: white; border-radius: 12px; padding: 12px 14px; border-left: 6px solid var(--c); box-shadow: 0 1px 4px rgba(0,0,0,.12);}}
@@ -61,6 +61,8 @@ for col, (lab, val, colr) in zip(k, [
         ('Total margin (₹ lakh)', f'{d.cm_full.sum()/1e5:,.2f}', ORANGE),
         ('Repeat rate', f'{(cnt >= 2).mean():.1%}', '#fab005'), ('On-time', f'{d.on_time.mean():.1%}', '#e64980')]):
     kpi(col, lab, val, colr)
+
+st.caption('To reproduce the brief\'s night figures (Q6 margin −24.36, Q8 repeat 85.72%): set Hour band = Night 00-04 and Week range from 2026-09-28. Without filters the KPIs cover all 16 weeks and all hour bands.')
 
 t1, t2, t3, t4 = st.tabs(['Trends', 'Cities and hours', 'Experiment groups', 'Stores (drill-down)'])
 
