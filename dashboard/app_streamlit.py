@@ -7,7 +7,6 @@ import altair as alt
 import numpy as np
 import pandas as pd
 import streamlit as st
-import streamlit.components.v1 as components
 
 st.set_page_config(page_title='Zippto Night Owl', page_icon='🦉', layout='wide')
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -75,14 +74,78 @@ def finding(title, meaning):
     return lambda: st.caption('What this means: ' + meaning)
 
 
-def flourish(chart_id, height):
-    # Static Flourish chart for the fixed post-launch data; filters do not change it.
-    show = getattr(st, 'iframe', None)
-    url = f'https://flo.uri.sh/visualisation/{chart_id}/embed'
-    if show:
-        show(url, height=height)
-    else:
-        components.iframe(url, height=height)
+# ---------- story charts (same titles and colours as the designed versions) ----------
+PURPLE, CORAL, SOFT, PINK, SILVER = '#7d5fcf', '#e45756', '#e97575', '#f5b7b7', '#c9c9c9'
+CITY_ORDER = ['Hyderabad', 'Gurugram', 'Mumbai', 'Bengaluru']
+
+
+def chart_title(title, subtitle):
+    st.markdown(f'<div style="font-size:26px;font-weight:700;line-height:1.2;color:#333">{title}</div>'
+                f'<div style="font-size:17px;line-height:1.35;color:#333;margin:6px 0 4px">{subtitle}</div>', unsafe_allow_html=True)
+
+
+def show_chart(chart):
+    st.altair_chart(chart.configure_view(strokeWidth=0).configure_axis(labelFontSize=13, labelColor='#333', domainColor='#ddd', tickColor='#ddd', gridColor='#eee'),
+                    width='stretch', theme=None)
+
+
+def waterfall_chart(nr, rider, packaging, store, mf):
+    chart_title(f'A night order earns ₹{nr - rider - packaging:,.0f}, but store cost turns it into −₹{abs(mf):,.0f}',
+                f'Rs per night order (00:00–04:00 IST), since launch. Store cost is ₹{STORE_COST:,} per store per night.')
+    mv = nr - rider - packaging
+    w = pd.DataFrame({'step': ['Net revenue', 'Rider', 'Packaging', 'Night store cost', 'Margin per night order'],
+                      'start': [0, nr, nr - rider, mv, 0], 'end': [nr, nr - rider, mv, mf, mf],
+                      'value': [nr, -rider, -packaging, -store, mf], 'color': [PURPLE, CORAL, CORAL, CORAL, PURPLE]})
+    w['label'] = w.value.map(lambda v: f'{round(v, 2):g}')
+    x = alt.X('step:N', sort=list(w.step), title=None, axis=alt.Axis(labelAngle=0, labelExpr="datum.label == 'Margin per night order' ? ['Margin per', 'night order'] : datum.label", labelLimit=200))
+    base = alt.Chart(w).encode(x=x, tooltip=['step', alt.Tooltip('value:Q', title='₹', format='.2f')])
+    bars = base.mark_bar().encode(y=alt.Y('start:Q', title=None, axis=alt.Axis(values=[0, 50, 100])), y2='end:Q', color=alt.Color('color:N', scale=None))
+    top = base.transform_filter("datum.step == 'Net revenue'").mark_text(dy=12, color='white', fontWeight='bold').encode(y='end:Q', text='label:N')
+    low = base.transform_filter("datum.step != 'Net revenue' && datum.step != 'Packaging'").mark_text(dy=-12, color='white', fontWeight='bold').encode(y='end:Q', text='label:N')
+    small = base.transform_filter("datum.step == 'Packaging'").mark_text(dy=14, color='#222', fontWeight='bold').encode(y='end:Q', text='label:N')
+    show_chart((bars + top + low + small).properties(height=400))
+
+
+def city_loss_chart(q7):
+    chart_title('Hyderabad and Gurugram lose over ₹50 per night order',
+                'Average margin per night order (₹), since 28 Sep 2026. All four cities are below zero.')
+    c = q7[['city', 'cm_per_night_order']].copy()
+    c['color'] = c.city.map({'Hyderabad': SOFT, 'Gurugram': SOFT, 'Mumbai': PINK, 'Bengaluru': PINK})
+    c['ink'] = c.city.map({'Hyderabad': 'white', 'Gurugram': 'white', 'Mumbai': '#111', 'Bengaluru': '#111'})
+    base = alt.Chart(c).encode(y=alt.Y('city:N', sort=CITY_ORDER, title=None),
+                               x=alt.X('cm_per_night_order:Q', title=None, scale=alt.Scale(domain=[-55, 0]), axis=alt.Axis(values=list(range(-55, 1, 5)))),
+                               tooltip=['city', alt.Tooltip('cm_per_night_order:Q', title='₹ per order', format='.2f')])
+    bars = base.mark_bar().encode(color=alt.Color('color:N', scale=None))
+    text = base.mark_text(align='left', dx=6, fontWeight='bold').encode(text=alt.Text('cm_per_night_order:Q', format='.2f'), color=alt.Color('ink:N', scale=None))
+    show_chart((bars + text).properties(height=400))
+
+
+def breakeven_chart(q7):
+    chart_title('No city gets enough night orders to break even',
+                'Night orders per store per night: actual vs needed to cover costs, since 28 Sep 2026')
+    be = q7.melt(id_vars='city', value_vars=['actual_per_store_night', 'breakeven'], var_name='what', value_name='orders')
+    be['what'] = be.what.map({'actual_per_store_night': 'Actual', 'breakeven': 'Needed to break even'})
+    be['orders'] = be.orders.round(1)
+    be['label'] = be.orders.map(lambda v: f'{v:g}')
+    names = ['Actual', 'Needed to break even']
+    base = alt.Chart(be).encode(y=alt.Y('city:N', sort=CITY_ORDER, title=None), yOffset=alt.YOffset('what:N', sort=names),
+                                x=alt.X('orders:Q', title=None, scale=alt.Scale(domain=[0, 55]), axis=alt.Axis(values=list(range(0, 56, 5)))),
+                                tooltip=['city', 'what', 'orders'])
+    bars = base.mark_bar().encode(color=alt.Color('what:N', scale=alt.Scale(domain=names, range=[SOFT, SILVER]),
+                                                  legend=alt.Legend(title=None, orient='top', labelFontSize=13, symbolType='square')))
+    text = base.mark_text(align='right', dx=-5, fontWeight='bold').encode(text='label:N', color=alt.condition(alt.datum.what == 'Actual', alt.value('white'), alt.value('#111')))
+    show_chart((bars + text).properties(height=400))
+
+
+def lift_chart(ew):
+    chart_title("Free delivery's lift faded from +37% to about 0% in 8 weeks",
+                'Lift in night orders (%), free delivery vs control, by week since launch')
+    e = pd.DataFrame({'week': 'Week ' + ew.wk.astype(str), 'lift': ew.orders_lift_pct.round(1) + 0})
+    line = alt.Chart(e).mark_line(color=CORAL, strokeWidth=4, interpolate='monotone', point=alt.OverlayMarkDef(color=CORAL, size=90)).encode(
+        x=alt.X('week:N', sort=list(e.week), title=None, axis=alt.Axis(labelAngle=0)),
+        y=alt.Y('lift:Q', title=None, scale=alt.Scale(domain=[0, 40]), axis=alt.Axis(values=[0, 10, 20, 30, 40], labelExpr="datum.value + '%'")),
+        tooltip=['week', alt.Tooltip('lift:Q', title='Lift %', format='.0f')])
+    show_chart(line.properties(height=400))
 
 
 # ---------- official numbers used in several sections ----------
@@ -178,15 +241,15 @@ elif page == PAGES[1]:
     steps.loc[steps.kind == 'total', 'label'] = steps.loc[steps.kind == 'total', 'end'].map(lambda v: f'{v:,.1f}')
     a, b = st.columns(2)
     with a:
-        flourish('31324148', 540)
+        waterfall_chart(nr, rider, packaging, store, mf)
         st.caption(f'What this means: per night order: rider ₹{rider:,.0f}, packaging ₹{packaging:,.0f}, then ₹{store:,.0f} of store cost (₹{STORE_COST:,} × 896 store-nights spread over night orders).')
     with b:
-        flourish('31324196', 540)
+        city_loss_chart(q7)
         st.caption(f'What this means: {worst.city} is worst, {best.city} is closest to break-even (−₹{abs(best.cm_per_night_order):,.2f}). No city makes money on a night order once store cost is included.')
 
     a, b = st.columns(2)
     with a:
-        flourish('31324221', 540)
+        breakeven_chart(q7)
         st.caption('What this means: break-even is the number of orders per store per night at which night margin covers the ₹2,300 store cost.')
     with b:
         hr = post.groupby('hr').agg(orders=('gmv', 'size'), margin=('cm_full', 'mean')).reset_index()
@@ -236,7 +299,7 @@ elif page == PAGES[2]:
         st.altair_chart((qc.mark_bar(cornerRadiusEnd=4, size=70) + qc.mark_text(dy=-8, fontWeight='bold').encode(text=alt.Text('night_orders_per_user:Q', format='.4f'))).properties(height=250), width='stretch')
         done()
     with c3:
-        flourish('31324202', 540)
+        lift_chart(ew)
         st.caption('What this means: weekly night orders lift of free delivery vs control. It looks like a novelty effect, not a lasting habit.')
 
     a, b = st.columns(2)
