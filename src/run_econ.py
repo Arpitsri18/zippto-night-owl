@@ -5,6 +5,9 @@ DATA=str(ROOT/'data')
 con=duckdb.connect(str(DB))
 con.execute((ROOT/'sql/02_unit_economics.sql').read_text().replace('${RAW}',DATA))
 q=lambda s: con.sql(s).df()
+ns=con.sql("select count(*) from store_nights").fetchall()[0][0]; allocated=con.sql("select sum(store_cost) from order_econ where is_night").fetchall()[0][0]
+assert abs(allocated-2300.0*ns)<1, f'night store cost not fully allocated: {allocated} vs {2300.0*ns} ({ns} store-nights)'
+print(f'store cost check OK: {ns} store-nights x 2300 = {allocated:,.0f} allocated')
 pd=__import__('pandas'); pd.set_option('display.width',250); pd.set_option('display.max_columns',30)
 print(q("select count(*) n, sum(store_cost) sc from order_econ where is_night"))
 print(q("select 'pre' p,hour_band, count(*) n, avg(gmv) aov, avg(net_revenue) nr, avg(rider_cost) rc, avg(store_cost) sc, avg(cm_variable) cmv, avg(cm_full) cmf from order_econ where not post_launch group by all union all select 'post',hour_band, count(*) n, avg(gmv), avg(net_revenue), avg(rider_cost), avg(store_cost), avg(cm_variable), avg(cm_full) from order_econ where post_launch group by all order by 1,2"))

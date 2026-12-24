@@ -11,3 +11,11 @@ def check_raw_files():
     missing = [name for name in REQUIRED_RAW if not (RAW / name).is_file()]
     if missing:
         raise FileNotFoundError(f"Zippto raw data missing in {RAW}: {', '.join(missing)}. Unzip the dataset release into raw/ or set ZIPPTO_RAW.")
+
+def require_raw(raw=None):
+    """Same check as check_raw_files() for an explicit folder; exits with a clear message instead of a traceback."""
+    raw = pathlib.Path(raw) if raw else RAW
+    missing = [f for f in REQUIRED_RAW if not (raw / f).is_file()]
+    if missing:
+        raise SystemExit(f"Raw data not found in '{raw}' (missing: {', '.join(missing)}).\n"
+                         "Unzip the dataset release into a 'raw' folder next to src/, or set ZIPPTO_RAW to its folder.")

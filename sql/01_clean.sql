@@ -48,6 +48,7 @@ JOIN read_csv_auto('${RAW}/stores.csv') s USING (store_id)
 JOIN read_csv_auto('${RAW}/experiment_assignment.csv') e USING (customer_id)
 WHERE NOT d.is_refund_row;
 
+CREATE OR REPLACE TABLE stores_t AS SELECT * FROM read_csv_auto('${RAW}/stores.csv');
 CREATE OR REPLACE TABLE assign AS SELECT * FROM read_csv_auto('${RAW}/experiment_assignment.csv');
 
 -- data-quality log (counts before/after)
