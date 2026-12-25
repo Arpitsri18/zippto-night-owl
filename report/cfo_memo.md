@@ -16,7 +16,7 @@ If everyone pays the ₹25 night fee and volume stays at the control group's lev
 
 ## Risks
 - **Eight weeks is short.** The week 4–7 lift is still +7.5% on average, though it is zero in week 7. Re-read the lift after another 4 weeks.
-- **Cost assumptions.** If cancelled night orders still incur rider and packaging cost, the loss grows by ₹0.8 lakh. Refunds reverse 22% of the refunded goods margin. Store cost is taken as ₹2,300 per store per night for all 56 nights.
+- **Cost assumptions.** If cancelled night orders still incur rider and packaging cost, the loss grows by ₹0.8 lakh. Each refund reverses the 22% goods margin on the refunded GMV. Store cost is taken as ₹2,300 per store per night for all 56 nights.
 - **Customer reaction is unmeasured.** Restoring a ₹25 fee takes a perk away from half the night users. The control group already pays it, so we expect control-like volume, but churn is untested.
 - **Strategic value.** The case for nights rests on brand or future habit. The data shows no habit yet. A cheaper night model (fewer stores or hours) is the lever to test next.
 

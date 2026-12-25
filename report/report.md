@@ -52,7 +52,7 @@ Margin by city and hour band (post-launch, ₹ per delivered order; `outputs/X2.
 
 By city (night, per order, fully loaded): Bengaluru −₹4.7, Mumbai −₹12.3, Gurugram −₹53.5, Hyderabad −₹54.7. The gap is volume: ~45 and ~40 orders per store-night in Bengaluru and Mumbai against ~23 in Gurugram and Hyderabad, with break-even at 50. **Night orders are margin-positive before fixed store cost and margin-negative after it.** Night total: ₹13.5 lakh before store cost, −₹20.6 lakh store cost, **−₹7.15 lakh**.
 
-Assumptions (all flagged): cancelled orders cost nothing (if rider + packaging were incurred: −₹0.8 lakh more); refunds keep the delivery fee and the rider cost already spent; night AOV is ₹100 lower than day AOV and carries a 15% NIGHT15 promo on 18% of orders.
+Assumptions (all flagged): cancelled orders cost nothing (if rider + packaging were incurred: −₹0.8 lakh more); refunds keep the delivery fee and the rider cost already spent; night AOV is ₹100 lower than day AOV and 18% of night orders use the NIGHT15 promo (average discount ₹60).
 
 # 3. The 12 questions (M3)
 
