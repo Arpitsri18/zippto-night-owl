@@ -59,9 +59,16 @@ plt.tight_layout(); plt.savefig('report/fig_forecast.png',dpi=160); plt.close()
 ew=pd.read_csv('outputs/experiment_weekly.csv')
 fig,ax=plt.subplots(figsize=(7.5,3.2)); ax.axhline(0,color='#999',lw=.8)
 ax.errorbar(ew.wk,ew.orders_lift_pct,yerr=None,color=B,marker='o',lw=1.8,ms=5)
-ci=1.96*ew.conv_lift_se_pp/ (100*ew.conv_control)*100
+# 95% band for the plotted metric (lift in night orders per assigned user), delta method, zero-order users included
+per=con.sql("select customer_id, exp_week wk, count(*) n from order_econ where post_launch and is_night group by all").df()
+per=per.pivot(index='customer_id',columns='wk',values='n').reindex(cust.customer_id).fillna(0)
+ci=[]
+for k in range(8):
+    a,b=per[k].values[cust.t.values==1],per[k].values[cust.t.values==0]
+    ci.append(1.96*100*(a.mean()/b.mean())*np.sqrt(a.var(ddof=1)/len(a)/a.mean()**2+b.var(ddof=1)/len(b)/b.mean()**2))
+ci=np.array(ci)
 ax.fill_between(ew.wk,ew.orders_lift_pct-ci,ew.orders_lift_pct+ci,color=B,alpha=.15,lw=0)
-ax.set_xlabel('weeks since launch'); ax.set_ylabel('free-delivery lift in night orders (%)'); ax.set_title('Novelty effect: the volume lift fades by week 7',loc='left',fontsize=11)
+ax.set_xlabel('weeks since launch'); ax.set_ylabel('free-delivery lift in night orders (%)'); ax.set_title('Novelty effect: the volume lift fades by week 7 (shaded: 95% CI)',loc='left',fontsize=11)
 plt.tight_layout(); plt.savefig('report/fig_novelty.png',dpi=160); plt.close()
 q5=pd.read_csv('outputs/X1.csv').set_index('hour_band')
 fig,ax=plt.subplots(figsize=(7.5,3.4)); items=['net_revenue','rider','packaging','night_store','cm_per_order']; lab=['Net revenue','Rider','Packaging','Night store','Margin / order']

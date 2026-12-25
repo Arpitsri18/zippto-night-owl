@@ -51,6 +51,12 @@ for col,l in [('n_night','Night orders/cust (CUPED on pre orders)'),('tot_cmv','
     x=cust.pre_n if col=='n_night' else cust.pre_gmv; th=np.cov(cust[col],x)[0,1]/x.var(); cust['_adj']=cust[col]-th*(x-x.mean())
     a,b=cust.loc[cust.t==1,'_adj'],cust.loc[cust.t==0,'_adj']; d=a.mean()-b.mean(); se=np.sqrt(a.var()/len(a)+b.var()/len(b))
     rows.append(dict(metric=l,treat=a.mean(),control=b.mean(),diff=d,rel=d/b.mean(),ci_lo=d-1.96*se,ci_hi=d+1.96*se,p=2*(1-stats.norm.cdf(abs(d/se)))))
+# signup date was imbalanced in the randomisation check, so adjust for it as well
+sdays=(pd.to_datetime(cust.signup_date)-pd.Timestamp('2020-01-01')).dt.days
+for col,l in [('n_night','Night orders/cust (adjusted for signup date)'),('tot_cmv','Total var CM/cust (adjusted for signup date)')]:
+    th=np.cov(cust[col],sdays)[0,1]/sdays.var(); cust['_adj']=cust[col]-th*(sdays-sdays.mean())
+    a,b=cust.loc[cust.t==1,'_adj'],cust.loc[cust.t==0,'_adj']; d=a.mean()-b.mean(); se=np.sqrt(a.var()/len(a)+b.var()/len(b))
+    rows.append(dict(metric=l,treat=a.mean(),control=b.mean(),diff=d,rel=d/b.mean(),ci_lo=d-1.96*se,ci_hi=d+1.96*se,p=2*(1-stats.norm.cdf(abs(d/se)))))
 # AOV & margin per night ORDER among converters: cluster bootstrap
 no=con.sql("select customer_id, experiment_group g, gmv, cm_variable, cm_full, net_revenue, delivery_fee, discount, (refund_gmv>0)::int refd, on_time::int on_time from order_econ where post_launch and is_night").df()
 no['t']=(no.g=='free_delivery').astype(int)

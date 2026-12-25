@@ -255,7 +255,7 @@ elif page == PAGES[1]:
         hr = post.groupby('hr').agg(orders=('gmv', 'size'), margin=('cm_full', 'mean')).reset_index()
         hr['band'] = np.where(hr.hr < 4, 'Night', 'Day')
         nh = hr[hr.hr < 4]
-        done = finding(f'All four night hours lose ₹{abs(nh.margin.max()):,.0f} to ₹{abs(nh.margin.min()):,.0f} per order', 'Margin per order by hour of day. No single night hour is the problem: every one sits about ₹120 below the day hours because of the store cost and the higher rider cost.')
+        done = finding(f'All four night hours lose ₹{abs(nh.margin.max()):,.0f} to ₹{abs(nh.margin.min()):,.0f} per order', 'Margin per order by hour of day. No single night hour is the problem: every one sits about ₹120 below the 06:00–22:00 hours: about ₹70 is store cost, ₹24 the higher rider cost, and ₹26 lower net revenue, mostly from smaller baskets.')
         st.altair_chart(alt.Chart(hr).mark_bar(cornerRadiusEnd=3).encode(
             x=alt.X('hr:O', title='Hour of day (IST)'), y=alt.Y('margin:Q', title='Margin per order (₹)'), color=alt.Color('band:N', scale=BAND, legend=None),
             tooltip=['hr', 'orders', alt.Tooltip('margin:Q', format='.1f')]).properties(height=260), width='stretch')
